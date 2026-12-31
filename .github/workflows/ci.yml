@@ -9,26 +9,28 @@ on:
 
 jobs:
   build:
-    runs-on: macos-26
+    strategy:
+      matrix:
+        include:
+          - xcode: "27"
+            deployment_target: ""
+    runs-on: xcode-27
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - name: Select Xcode 26.6
-        run: |
-          sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
-          xcodebuild -version
-          xcrun --show-sdk-version
-
       - name: Install dependencies
-        run: ./other/download_libs.sh --skip-plugins
+        run: ./other/download_libs.sh $DOWNLOAD_LIBS_ARGS
         env:
+          DOWNLOAD_LIBS_ARGS: --skip-plugins
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build
-        run: xcodebuild -project iina.xcodeproj ONLY_ACTIVE_ARCH=NO -scheme iina -derivedDataPath . -configuration Nightly
+        run: xcodebuild -project iina.xcodeproj ONLY_ACTIVE_ARCH=NO -scheme iina -derivedDataPath . -configuration Nightly ${{ matrix.deployment_target }}
+        env:
+          DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
 
       - name: Create DMG
         run: |
