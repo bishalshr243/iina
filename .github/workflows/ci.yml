@@ -9,25 +9,18 @@ on:
 
 jobs:
   build:
-    runs-on: macos-27
+    runs-on: macos-26
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - name: Select Xcode 27
+      - name: Select Xcode 26.6
         run: |
-          if ! xcodebuild -version | grep -q '^Xcode 27'; then
-            xcode=$(find /Applications -maxdepth 1 -name 'Xcode_27*.app' | sort -V | tail -1)
-            if [[ -z "$xcode" ]]; then
-              ls -d /Applications/Xcode*.app
-              echo "::error::This runner does not have Xcode 27"
-              exit 1
-            fi
-            sudo xcode-select -s "$xcode/Contents/Developer"
-          fi
+          sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
           xcodebuild -version
+          xcrun --show-sdk-version
 
       - name: Install dependencies
         run: ./other/download_libs.sh --skip-plugins
