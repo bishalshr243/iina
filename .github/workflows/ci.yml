@@ -5,31 +5,37 @@ permissions:
 
 on:
   push:
-      branches: [develop]
-  pull_request:
-      branches: [develop]
+    branches: [build/6511]
 
 jobs:
   build:
-    strategy:
-      matrix:
-        include:
-          - xcode: "27"
-            deployment_target: ""
-    runs-on:  xcode-27
+    runs-on: macos-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Select Xcode 27
+        run: |
+          if ! xcodebuild -version | grep -q '^Xcode 27'; then
+            xcode=$(find /Applications -maxdepth 1 -name 'Xcode_27*.app' | sort -V | tail -1)
+            if [[ -z "$xcode" ]]; then
+              ls -d /Applications/Xcode*.app
+              echo "::error::This runner does not have Xcode 27"
+              exit 1
+            fi
+            sudo xcode-select -s "$xcode/Contents/Developer"
+          fi
+          xcodebuild -version
 
       - name: Install dependencies
-        run: ./other/download_libs.sh $DOWNLOAD_LIBS_ARGS
+        run: ./other/download_libs.sh --skip-plugins
         env:
-          DOWNLOAD_LIBS_ARGS: ${{ github.event_name == 'pull_request' && '--skip-plugins' || '' }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build
-        run: xcodebuild -project iina.xcodeproj ONLY_ACTIVE_ARCH=NO -scheme iina -derivedDataPath . -configuration Nightly ${{ matrix.deployment_target }}
-        env:
-          DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
+        run: xcodebuild -project iina.xcodeproj ONLY_ACTIVE_ARCH=NO -scheme iina -derivedDataPath . -configuration Nightly
 
       - name: Create DMG
         run: |
